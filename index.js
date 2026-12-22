@@ -168,21 +168,54 @@ app.get("/get-all-travel-stories", authenticateToken, async (req, res) => {
 
 // Route to handle image upload
 
+
+const cloudinary = require("cloudinary").v2;
+
+cloudinary.config({
+    cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
+    api_key: process.env.CLOUDINARY_API_KEY,
+    api_secret: process.env.CLOUDINARY_API_SECRET,
+});
+
 app.post("/image-upload", upload.single("image"), async (req, res) => {
     try {
-        if(!req.file){
-            return res.status(400).json({error: true, message:"No image uploaded :("})
-
+        if (!req.file) {
+            return res.status(400).json({ error: true, message: "No image uploaded :(" });
         }
-        const imageUrl= process.env.FRONT_URL + req.file.filename;
-        res.status(201).json({imageUrl});
-    }
-    catch (err) {
+
+        // Upload buffer from memory to Cloudinary
+        const result = await new Promise((resolve, reject) => {
+            const uploadStream = cloudinary.uploader.upload_stream(
+                { folder: "travel-stories" },
+                (error, result) => {
+                    if (error) reject(error);
+                    else resolve(result);
+                }
+            );
+            uploadStream.end(req.file.buffer); // Key: use buffer, not filename
+        });
+
+        res.status(201).json({ imageUrl: result.secure_url });
+    } catch (err) {
         console.error(err);
         return res.status(500).json({ error: true, message: "Server error" });
     }
-
 });
+// app.post("/image-upload", upload.single("image"), async (req, res) => {
+//     try {
+//         if(!req.file){
+//             return res.status(400).json({error: true, message:"No image uploaded :("})
+
+//         }
+//         const imageUrl= process.env.FRONT_URL + req.file.filename;
+//         res.status(201).json({imageUrl});
+//     }
+//     catch (err) {
+//         console.error(err);
+//         return res.status(500).json({ error: true, message: "Server error" });
+//     }
+
+// });
 
 // Delete an image from uploads folder
 

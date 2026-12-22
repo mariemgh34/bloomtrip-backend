@@ -20,10 +20,17 @@ const fileFilter = (req, file, cb) => {
     }
 };
 
+
 const upload = multer({
-    storage,
-    fileFilter,
-    limits: { fileSize: 5 * 1024 * 1024 }, // 5 MB
+    storage: multer.memoryStorage(), // Core change: memory instead of disk
+    fileFilter: (req, file, cb) => {
+        if (file.mimetype.startsWith("image/")) {
+            cb(null, true);
+        } else {
+            cb(new Error("Only image files are allowed"), false);
+        }
+    },
+    limits: { fileSize: 4 * 1024 * 1024 }, // Note: Vercel function request body limit is 4.5 MB
 });
 
 module.exports = upload;
